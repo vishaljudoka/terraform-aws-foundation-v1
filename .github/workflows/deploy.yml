@@ -1,0 +1,79 @@
+name: Deploy Infrastructure
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'Terraform Action to perform'
+        required: true
+        default: 'plan'
+        type: choice
+        options:
+          - 'plan'
+          - 'apply'
+      environment:
+        description: 'Environment to deploy (e.g., dev, prod)'
+        required: true
+        default: 'dev'
+      region:
+        description: 'AWS Region alias (e.g., us-east-1)'
+        required: true
+        default: 'us-east-1'
+      module:
+        description: 'Module to deploy'
+        required: true
+        default: 'all'
+        type: choice
+        options:
+          - 'all'
+          - 'vpc'
+          - 'security_groups'
+          - 'route53'
+          - 'vpc-ssm'
+          - 'ec2'
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy:
+    name: ${{ github.event.inputs.action == 'apply' && 'Deploy' || 'Plan' }} Infrastructure (${{ github.event.inputs.environment }})
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ github.event.inputs.region }}
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.14.0
+          terraform_wrapper: false
+
+      - name: Make tf script executable
+        run: chmod +x ./bin/tf
+
+      - name: Deploy VPC
+        if: github.event.inputs.module == 'all' || github.event.inputs.module == 'vpc'
+        run: ./bin/tf -E ${{ github.event.inputs.environment }} -a ${{ github.event.inputs.region }} -c vpc ${{ github.event.inputs.action }}
+
+      - name: Deploy Security Groups
+        if: github.event.inputs.module == 'all' || github.event.inputs.module == 'security_groups'
+        run: ./bin/tf -E ${{ github.event.inputs.environment }} -a ${{ github.event.inputs.region }} -c security_groups ${{ github.event.inputs.action }}
+
+      - name: Deploy Route53
+        if: github.event.inputs.module == 'all' || github.event.inputs.module == 'route53'
+        run: ./bin/tf -E ${{ github.event.inputs.environment }} -a ${{ github.event.inputs.region }} -c route53 ${{ github.event.inputs.action }}
+
+      - name: Deploy VPC-SSM
+        if: github.event.inputs.module == 'all' || github.event.inputs.module == 'vpc-ssm'
+        run: ./bin/tf -E ${{ github.event.inputs.environment }} -a ${{ github.event.inputs.region }} -c vpc-ssm ${{ github.event.inputs.action }}
+
+      - name: Deploy EC2
+        if: github.event.inputs.module == 'all' || github.event.inputs.module == 'ec2'
+        run: ./bin/tf -E ${{ github.event.inputs.environment }} -a ${{ github.event.inputs.region }} -c ec2 ${{ github.event.inputs.action }}

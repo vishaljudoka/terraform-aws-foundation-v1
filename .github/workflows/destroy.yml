@@ -1,0 +1,56 @@
+name: Destroy Infrastructure
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Environment to destroy (e.g., dev, prod)'
+        required: true
+        default: 'dev'
+      region:
+        description: 'AWS Region alias (e.g., us-east-1)'
+        required: true
+        default: 'us-east-1'
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  destroy:
+    name: Destroy Infrastructure (${{ github.event.inputs.environment }})
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ github.event.inputs.region }}
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.14.0
+          terraform_wrapper: false
+
+      - name: Make tf script executable
+        run: chmod +x ./bin/tf
+
+      - name: Destroy EC2
+        run: ./bin/tf -E ${{ github.event.inputs.environment }} -a ${{ github.event.inputs.region }} -c ec2 destroy
+
+      # Destroy VPC-SSM if it's deployed; adding "continue-on-error" in case it wasn't
+      - name: Destroy VPC-SSM (Optional)
+        run: ./bin/tf -E ${{ github.event.inputs.environment }} -a ${{ github.event.inputs.region }} -c vpc-ssm destroy
+        continue-on-error: true
+
+      - name: Destroy Route53
+        run: ./bin/tf -E ${{ github.event.inputs.environment }} -a ${{ github.event.inputs.region }} -c route53 destroy
+
+      - name: Destroy Security Groups
+        run: ./bin/tf -E ${{ github.event.inputs.environment }} -a ${{ github.event.inputs.region }} -c security_groups destroy
+
+      - name: Destroy VPC
+        run: ./bin/tf -E ${{ github.event.inputs.environment }} -a ${{ github.event.inputs.region }} -c vpc destroy

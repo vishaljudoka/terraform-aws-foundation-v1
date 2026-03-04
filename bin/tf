@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+#
+# bin/tf - A robust Terraform wrapper for terraform-aws-foundation-v2
+#
+# Usage: ./bin/tf -E <ENV_DIR> -a <ALIAS> -c <COMPONENT> <ACTION> [extra args]
+#   Example: ./bin/tf -E dev -a us-east-1 -c vpc apply
+#
+# This script enforces our backend convention by generating a dynamic backend 
+# configuration that explicitly targets the single S3 remote state bucket, 
+# injects the DynamoDB lock table, and automatically creates the 
+# state key based on the '<env>/<alias>/<component>/terraform.tfstate' convention.
+
+set -euo pipefail
+
+usage() {
+  echo "Usage: $0 -E <ENV_DIR: dev|prod|dr> -a <alias e.g. us-east-1> -c <component> [plan|apply|destroy] [extra args]"
+  exit 1
+}
+
+ENV_DIR="" 
+ALIAS="" 
+COMPONENT="" 
+ACTION=""
+while getopts ":E:a:c:" opt; do
+  case $opt in
+    E) ENV_DIR="$OPTARG" ;;
+    a) ALIAS="$OPTARG" ;;
+    c) COMPONENT="$OPTARG" ;;
+    *) usage ;;
+  esac
+done
+shift $((OPTIND -1))
+ACTION="${1:-plan}"; shift || true
+
+[[ -n "$ENV_DIR" && -n "$ALIAS" && -n "$COMPONENT" ]] || usage
+
+# Locate the logical root directory of the repository
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+# Ensure lowercase environment directory for consistency
+ENV_DIR_LOWER=$(echo "$ENV_DIR" | tr '[:upper:]' '[:lower:]')
+
+BACKEND_HCL="${ROOT_DIR}/environments/${ENV_DIR_LOWER}/${ALIAS}.hcl"
+TFVARS="${ROOT_DIR}/environments/${ENV_DIR_LOWER}/${ALIAS}.tfvars"
+COMP_DIR="${ROOT_DIR}/components/${COMPONENT}"
+
+# Validate expected files exist
+[[ -f "$BACKEND_HCL" ]] || { echo "Missing backend config: $BACKEND_HCL"; exit 2; }
+[[ -f "$TFVARS" ]]      || { echo "Missing tfvars: $TFVARS"; exit 3; }
+[[ -d "$COMP_DIR" ]]    || { echo "Component not found: $COMP_DIR"; exit 4; }
+
+# Parse bucket name dynamically from the HCL file using grep and awk since we removed dynamo
+BUCKET_NAME=$(grep -E '^bucket[[:space:]]+=' "$BACKEND_HCL" | awk -F '"' '{print $2}')
+REGION_NAME=$(grep -E '^region[[:space:]]+=' "$BACKEND_HCL" | awk -F '"' '{print $2}')
+
+if [[ -z "$BUCKET_NAME" || -z "$REGION_NAME" ]]; then
+  echo "Error parsing backend HCL file. Must contain 'bucket = \"...\"' and 'region = \"...\"'"
+  exit 5
+fi
+
+# Dynamically construct the state key: <env>/<alias>/<component>/terraform.tfstate
+STATE_KEY="${ENV_DIR_LOWER}/${ALIAS}/${COMPONENT}/terraform.tfstate"
+
+# Generate temporal backend configuration
+KEY_CONF="$(mktemp)"
+trap 'rm -f "$KEY_CONF"' EXIT
+
+cat > "$KEY_CONF" <<EOF
+bucket         = "${BUCKET_NAME}"
+region         = "${REGION_NAME}"
+key            = "${STATE_KEY}"
+dynamodb_table = "terraform-locks"
+encrypt        = true
+EOF
+
+echo "========== Terraform Wrapper =========="
+echo " Environment : ${ENV_DIR}/${ALIAS}"
+echo " Component   : ${COMPONENT}"
+echo " State Key   : ${STATE_KEY}"
+echo " Action      : ${ACTION}"
+echo "======================================="
+
+# Terraform Init Stage with dynamic backend configuration injection
+echo ">>> Running Initialization"
+terraform -chdir="$COMP_DIR" init -upgrade -reconfigure -input=false -backend-config="$KEY_CONF"
+
+# Terraform Execution Stage
+echo ">>> Running $ACTION"
+case "$ACTION" in
+  plan)    terraform -chdir="$COMP_DIR" plan    -var-file="$TFVARS" "$@" ;;
+  apply)   terraform -chdir="$COMP_DIR" apply   -auto-approve -var-file="$TFVARS" "$@" ;;
+  destroy) terraform -chdir="$COMP_DIR" destroy -auto-approve -var-file="$TFVARS" "$@" ;;
+  *) echo "Unknown action: $ACTION"; exit 6 ;;
+esac

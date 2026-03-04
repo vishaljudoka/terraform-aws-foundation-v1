@@ -1,0 +1,13 @@
+# Enforce LF line endings for shell scripts on all platforms
+bin/tf        text eol=lf
+*.sh          text eol=lf
+
+# Terraform files - use LF
+*.tf          text eol=lf
+*.tfvars      text eol=lf
+*.hcl         text eol=lf
+
+# Markdown and yaml
+*.md          text eol=lf
+*.yml         text eol=lf
+*.yaml        text eol=lf

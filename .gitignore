@@ -1,0 +1,20 @@
+# Local .terraform directories and files
+**/.terraform/*
+.terraform.lock.hcl
+
+# Ignore all lock files at the global/module level, except within root executable components.
+# Let's ignore it by default, and components can force include or explicitly not ignore them.
+modules/**/.terraform.lock.hcl
+
+# .tfstate files
+*.tfstate
+*.tfstate.*
+
+# Crash log files
+crash.log
+
+# Ignore overrides
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
