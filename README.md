@@ -29,7 +29,7 @@
 
 This repository provides a modular **Terraform foundation** for provisioning AWS infrastructure. It is designed to be highly scalable and maintainable by strictly separating **Pure Reusable Modules** from **Environment-Specific Components**.
 
-### ✨ Why Version 2? (The Improvements)
+### ✨ Why Version 1? (The Improvements)
 The architecture in `v1` radically reimagines the state management and module encapsulation over legacy templates. The core benefits include:
 
 1. **Native S3 State Locks**: Elimination of legacy DynamoDB lock tables in favor of Terraform 1.14+ Native S3 `use_lockfile=true` mechanic. Infrastructure overhead is heavily reduced.
