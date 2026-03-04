@@ -1,6 +1,6 @@
-# 🏗️ Architecture (v2)
+# 🏗️ Architecture (v1)
 
-This diagram illustrates the AWS resources provisioned by the `terraform-aws-foundation-v2` repository, utilizing the strict module/component framework.
+This diagram illustrates the AWS resources provisioned by the `terraform-aws-foundation-v1` repository, utilizing the strict module/component framework.
 
 ```mermaid
 graph TB

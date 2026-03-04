@@ -10,7 +10,7 @@ enable_nat_gateway = true
 single_nat_gateway = false
 
 tags = {
-  Project     = "terraform-aws-foundation-v2"
+  Project     = "terraform-aws-foundation-v1"
   Environment = "prod"
 }
 

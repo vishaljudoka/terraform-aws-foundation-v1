@@ -1,6 +1,6 @@
 # Local Run Guide
 
-This walkthrough will guide you step-by-step through deploying the `terraform-aws-foundation-v2` repository locally on your machine.
+This walkthrough will guide you step-by-step through deploying the `terraform-aws-foundation-v1` repository locally on your machine.
 
 ## Prerequisites
 1. **AWS CLI installed and configured** with your target AWS account credentials. 
@@ -54,7 +54,7 @@ Before running any components, Terraform must physically create the S3 bucket an
 
 ## 🚀 Step 3: Deploy Components using `bin/tf` Wrapper
 
-Return to the root directory where `terraform-aws-foundation-v2` is. **Do not cd into the component directories.**
+Return to the root directory where `terraform-aws-foundation-v1` is. **Do not cd into the component directories.**
 
 > [!IMPORTANT]
 > **Execution Order is Critical:**

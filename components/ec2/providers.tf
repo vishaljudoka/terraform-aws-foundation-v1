@@ -4,7 +4,7 @@ provider "aws" {
   default_tags {
     tags = merge(
       {
-        Project   = "terraform-aws-foundation-v2"
+        Project   = "terraform-aws-foundation-v1"
         ManagedBy = "Terraform"
       },
       var.tags

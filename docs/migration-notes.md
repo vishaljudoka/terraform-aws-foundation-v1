@@ -1,6 +1,6 @@
-# Terraform v2 Migration Notes
+# Terraform v1 Migration Notes
 
-This document highlights the deep architectural shifts implemented in the AWS Foundation `v2` codebase, allowing for strict module reusability, native locking, and standardized tagging.
+This document highlights the deep architectural shifts implemented in the AWS Foundation `v1` codebase, allowing for strict module reusability, native locking, and standardized tagging.
 
 ## Core Advancements
 
@@ -11,10 +11,10 @@ This document highlights the deep architectural shifts implemented in the AWS Fo
 
 2. **Single Bucket / Prefix Topology**
    - The infrastructure converges all component states into a *single* `dev` or `prod` S3 state bucket. 
-   - State isolation is managed exclusively by the wrapper script injecting `key = "v2/\${ENV}/\${REGION}/\${COMPONENT}/terraform.tfstate"`.
+   - State isolation is managed exclusively by the wrapper script injecting `key = "v1/\${ENV}/\${REGION}/\${COMPONENT}/terraform.tfstate"`.
 
 3. **Strict Root Backends (`versions.tf` Cleanup)**
-   - Prior to `v2`, backend partial blocks resided in `versions.tf`. This pattern has been explicitly retired.
+   - Prior to `v1`, backend partial blocks resided in `versions.tf`. This pattern has been explicitly retired.
    - **New Standard**: `versions.tf` contains only provider version constraints (`~> 1.14.0`, `~> 6.0`). Backend initialization definitions (`terraform { backend "s3" {} }`) have been centralized and isolated into an explicit `backend.tf` within every root module.
 
 4. **Dynamic Provider Tag Standardizations**
@@ -23,7 +23,7 @@ This document highlights the deep architectural shifts implemented in the AWS Fo
      default_tags {
        tags = merge(
          {
-           Project   = "terraform-aws-foundation-v2"
+           Project   = "terraform-aws-foundation-v1"
            ManagedBy = "Terraform"
          },
          var.tags
@@ -32,5 +32,5 @@ This document highlights the deep architectural shifts implemented in the AWS Fo
      ```
 
 5. **EC2 User Data Encapsulation Sandbox**
-   - BASH user data templates (`user_data.sh.tpl`) were previously maintained inside the *component* root. In `v2`, this behavior is strictly encapsulated directly into `modules/ec2/`.
+   - BASH user data templates (`user_data.sh.tpl`) were previously maintained inside the *component* root. In `v1`, this behavior is strictly encapsulated directly into `modules/ec2/`.
    - The reusable module accepts an `environment` variable and natively renders the template. The component is responsible exclusively for passing upstream variables.

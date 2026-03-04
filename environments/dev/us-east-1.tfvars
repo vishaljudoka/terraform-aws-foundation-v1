@@ -11,7 +11,7 @@ enable_nat_gateway = false # Set to true when private subnets need internet acce
 single_nat_gateway = true  # Keeps cost low when NAT is enabled (1 NAT GW shared across AZs)
 
 tags = {
-  Project     = "terraform-aws-foundation-v2"
+  Project     = "terraform-aws-foundation-v1"
   Environment = "dev"
 }
 

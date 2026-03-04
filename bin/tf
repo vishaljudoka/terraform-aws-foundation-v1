@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# bin/tf - A robust Terraform wrapper for terraform-aws-foundation-v2
+# bin/tf - A robust Terraform wrapper for terraform-aws-foundation-v1
 #
 # Usage: ./bin/tf -E <ENV_DIR> -a <ALIAS> -c <COMPONENT> <ACTION> [extra args]
 #   Example: ./bin/tf -E dev -a us-east-1 -c vpc apply
